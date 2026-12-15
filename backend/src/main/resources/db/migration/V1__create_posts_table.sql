@@ -1,0 +1,6 @@
+CREATE TABLE posts (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    title VARCHAR(255) NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (id)
+);

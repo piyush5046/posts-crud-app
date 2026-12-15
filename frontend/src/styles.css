@@ -1,0 +1,16 @@
+/* You can add global styles to this file, and also import other style files */
+@import "bootstrap/dist/css/bootstrap.css";
+.container{
+    padding-top: 1.5rem;
+
+}
+.auth-container{
+    max-width: 32rem;
+}
+.form-group{
+    margin-bottom: 1rem;
+}
+
+.btn{
+    margin-right: .25rem;
+}

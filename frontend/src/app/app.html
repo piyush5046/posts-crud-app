@@ -1,0 +1,13 @@
+<nav *ngIf="authService.currentUser() as user" class="navbar navbar-light bg-light px-3">
+  <a class="navbar-brand" routerLink="/post/index">Posts</a>
+  <div class="d-flex align-items-center gap-3">
+    <span>{{ user.email }}</span>
+    <button class="btn btn-outline-secondary" type="button" (click)="logout()" [disabled]="isLoggingOut()">
+      {{ isLoggingOut() ? 'Logging out...' : 'Log out' }}
+    </button>
+  </div>
+</nav>
+<div *ngIf="logoutError()" class="alert alert-danger m-3" role="alert">
+  {{ logoutError() }}
+</div>
+<router-outlet></router-outlet>

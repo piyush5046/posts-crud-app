@@ -1,0 +1,10 @@
+<!-- <p>view works!</p> -->
+<div class="container">
+ <h1>View Post</h1>
+ <a routerLink="/post/index" class="btn btn-primary">Back</a>
+ <div *ngIf="post() as post">
+    <p><strong>ID:</strong>{{post.id}}</p>
+    <p><strong>Title:</strong>{{post.title}}</p>
+    <p><strong>Body:</strong>{{post.body}}</p>
+ </div>
+</div>
