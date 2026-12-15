@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageRequest;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -31,6 +32,19 @@ class PostServiceTests {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         postService = new PostService(postRepository, userRepository);
+    }
+
+    @Test
+    void getAllPostsRequestsOnlyTheRequestedPageForTheAuthor() {
+        var pageable = PageRequest.of(1, 10);
+        when(postRepository.findAllByAuthor_EmailOrderByIdAsc("alice@example.com", pageable))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(
+                        java.util.List.of(), pageable, 12));
+
+        postService.getAllPosts("alice@example.com", pageable);
+
+        verify(postRepository).findAllByAuthor_EmailOrderByIdAsc(
+                "alice@example.com", pageable);
     }
 
     @Test

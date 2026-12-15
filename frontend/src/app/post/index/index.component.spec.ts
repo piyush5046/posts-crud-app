@@ -20,8 +20,16 @@ describe('IndexComponent', () => {
     httpTestingController = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts')
-      .flush([{ id: 1, title: 'Test title', body: 'Test body' }]);
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .flush({
+        content: [{ id: 1, title: 'Test title', body: 'Test body' }],
+        number: 0,
+        size: 10,
+        totalElements: 11,
+        totalPages: 2,
+        first: true,
+        last: false,
+      });
     fixture.detectChanges();
   });
 
@@ -37,5 +45,93 @@ describe('IndexComponent', () => {
     expect(component.posts()).toHaveLength(1);
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Test title');
+  });
+
+  it('loads the next page when requested', () => {
+    const nextButton = fixture.nativeElement.querySelector(
+      '[aria-label="Next page"]',
+    ) as HTMLButtonElement;
+
+    nextButton.click();
+    fixture.detectChanges();
+
+    httpTestingController
+      .expectOne('http://localhost:8080/api/posts?page=1&size=10')
+      .flush({
+        content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
+        number: 1,
+        size: 10,
+        totalElements: 11,
+        totalPages: 2,
+        first: false,
+        last: true,
+      });
+    fixture.detectChanges();
+
+    expect(component.currentPage()).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Page two title');
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Next page"]').disabled,
+    ).toBe(true);
+  });
+
+  it('returns to the previous page when requested', () => {
+    component.goToPage(1);
+    fixture.detectChanges();
+    httpTestingController
+      .expectOne('http://localhost:8080/api/posts?page=1&size=10')
+      .flush({
+        content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
+        number: 1,
+        size: 10,
+        totalElements: 11,
+        totalPages: 2,
+        first: false,
+        last: true,
+      });
+    fixture.detectChanges();
+
+    const previousButton = fixture.nativeElement.querySelector(
+      '[aria-label="Previous page"]',
+    ) as HTMLButtonElement;
+    previousButton.click();
+    fixture.detectChanges();
+    httpTestingController
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .flush({
+        content: [{ id: 1, title: 'Test title', body: 'Test body' }],
+        number: 0,
+        size: 10,
+        totalElements: 11,
+        totalPages: 2,
+        first: true,
+        last: false,
+      });
+    fixture.detectChanges();
+
+    expect(component.currentPage()).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Test title');
+  });
+
+  it('shows the empty state without pagination when there are no posts', () => {
+    component.loadPosts(0);
+    fixture.detectChanges();
+    httpTestingController
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .flush({
+        content: [],
+        number: 0,
+        size: 10,
+        totalElements: 0,
+        totalPages: 0,
+        first: true,
+        last: true,
+      });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('No posts found.');
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Posts pagination"]'),
+    ).toBeNull();
   });
 });

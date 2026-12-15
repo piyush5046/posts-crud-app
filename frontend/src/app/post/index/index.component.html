@@ -2,7 +2,7 @@
 <div class="container">
     <h1>Angular CRUD Example</h1>
     <a routerLink="/post/create/" class="btn btn-success">Create New Posts</a>
-    <p *ngIf="isLoading()">Loading posts...</p>
+    <p *ngIf="isLoading()" role="status">Loading posts...</p>
     <div *ngIf="errorMessage()" class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
     <table class="table table-striped">
         <thead><tr><th>ID</th><th>Title</th><th>Body</th><th width="250px">Action</th></tr></thead>
@@ -22,4 +22,42 @@
             </tr>
         </tbody>
     </table>
+    <div
+        *ngIf="totalElements() > 0"
+        class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2"
+    >
+        <p class="mb-0" aria-live="polite">
+            Showing {{ currentPage() * pageSize + 1 }}–{{ currentPage() * pageSize + posts().length }}
+            of {{ totalElements() }} posts
+        </p>
+        <nav *ngIf="totalPages() > 1" aria-label="Posts pagination">
+            <ul class="pagination mb-0">
+                <li class="page-item" [class.disabled]="currentPage() === 0 || isLoading()">
+                    <button
+                        type="button"
+                        class="page-link"
+                        aria-label="Previous page"
+                        [disabled]="currentPage() === 0 || isLoading()"
+                        (click)="goToPage(currentPage() - 1)"
+                    >
+                        Previous
+                    </button>
+                </li>
+                <li class="page-item disabled" aria-current="page">
+                    <span class="page-link">Page {{ currentPage() + 1 }} of {{ totalPages() }}</span>
+                </li>
+                <li class="page-item" [class.disabled]="currentPage() + 1 >= totalPages() || isLoading()">
+                    <button
+                        type="button"
+                        class="page-link"
+                        aria-label="Next page"
+                        [disabled]="currentPage() + 1 >= totalPages() || isLoading()"
+                        (click)="goToPage(currentPage() + 1)"
+                    >
+                        Next
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
