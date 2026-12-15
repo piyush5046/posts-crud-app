@@ -20,7 +20,7 @@ describe('IndexComponent', () => {
     httpTestingController = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
       .flush({
         content: [{ id: 1, title: 'Test title', body: 'Test body' }],
         number: 0,
@@ -47,6 +47,59 @@ describe('IndexComponent', () => {
     expect(rows[0].textContent).toContain('Test title');
   });
 
+  it('searches titles across posts and resets pagination', () => {
+    component.searchInput.set('travel');
+    component.submitSearch();
+    fixture.detectChanges();
+
+    httpTestingController
+      .expectOne(request =>
+        request.url === 'http://localhost:8080/api/posts' &&
+        request.params.get('page') === '0' &&
+        request.params.get('search') === 'travel' &&
+        request.params.get('sort') === 'NEWEST',
+      )
+      .flush({
+        content: [{ id: 3, title: 'Travel notes', body: 'A trip' }],
+        number: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        first: true,
+        last: true,
+      });
+    fixture.detectChanges();
+
+    expect(component.searchTerm()).toBe('travel');
+    expect(component.totalElements()).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Travel notes');
+  });
+
+  it('requests title A-Z sorting from the API', () => {
+    component.changeSort('TITLE_ASC');
+    fixture.detectChanges();
+
+    httpTestingController
+      .expectOne(request =>
+        request.url === 'http://localhost:8080/api/posts' &&
+        request.params.get('page') === '0' &&
+        request.params.get('sort') === 'TITLE_ASC',
+      )
+      .flush({
+        content: [{ id: 1, title: 'Alphabetical title', body: 'Body' }],
+        number: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        first: true,
+        last: true,
+      });
+    fixture.detectChanges();
+
+    expect(component.sortOrder()).toBe('TITLE_ASC');
+    expect(fixture.nativeElement.textContent).toContain('Alphabetical title');
+  });
+
   it('loads the next page when requested', () => {
     const nextButton = fixture.nativeElement.querySelector(
       '[aria-label="Next page"]',
@@ -56,7 +109,7 @@ describe('IndexComponent', () => {
     fixture.detectChanges();
 
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts?page=1&size=10')
+      .expectOne('http://localhost:8080/api/posts?page=1&size=10&search=&sort=NEWEST')
       .flush({
         content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
         number: 1,
@@ -79,7 +132,7 @@ describe('IndexComponent', () => {
     component.goToPage(1);
     fixture.detectChanges();
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts?page=1&size=10')
+      .expectOne('http://localhost:8080/api/posts?page=1&size=10&search=&sort=NEWEST')
       .flush({
         content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
         number: 1,
@@ -97,7 +150,7 @@ describe('IndexComponent', () => {
     previousButton.click();
     fixture.detectChanges();
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
       .flush({
         content: [{ id: 1, title: 'Test title', body: 'Test body' }],
         number: 0,
@@ -117,7 +170,7 @@ describe('IndexComponent', () => {
     component.loadPosts(0);
     fixture.detectChanges();
     httpTestingController
-      .expectOne('http://localhost:8080/api/posts?page=0&size=10')
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
       .flush({
         content: [],
         number: 0,

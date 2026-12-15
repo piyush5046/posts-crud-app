@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -35,16 +38,40 @@ class PostServiceTests {
     }
 
     @Test
-    void getAllPostsRequestsOnlyTheRequestedPageForTheAuthor() {
-        var pageable = PageRequest.of(1, 10);
-        when(postRepository.findAllByAuthor_EmailOrderByIdAsc("alice@example.com", pageable))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(
-                        java.util.List.of(), pageable, 12));
+    void getAllPostsRequestsNewestPageForTheAuthor() {
+        when(postRepository.findAllByAuthor_Email(
+                org.mockito.ArgumentMatchers.eq("alice@example.com"),
+                org.mockito.ArgumentMatchers.any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
 
-        postService.getAllPosts("alice@example.com", pageable);
+        postService.getAllPosts("alice@example.com", "", PostSort.NEWEST, 1, 10);
 
-        verify(postRepository).findAllByAuthor_EmailOrderByIdAsc(
-                "alice@example.com", pageable);
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(postRepository).findAllByAuthor_Email(
+                org.mockito.ArgumentMatchers.eq("alice@example.com"), pageable.capture());
+        assertEquals(1, pageable.getValue().getPageNumber());
+        assertEquals(10, pageable.getValue().getPageSize());
+        assertEquals(Sort.Direction.DESC, pageable.getValue().getSort().getOrderFor("id").getDirection());
+    }
+
+    @Test
+    void getAllPostsFiltersTitlesAndSortsAlphabetically() {
+        when(postRepository.findAllByAuthor_EmailAndTitleContainingIgnoreCase(
+                org.mockito.ArgumentMatchers.eq("alice@example.com"),
+                org.mockito.ArgumentMatchers.eq("travel"),
+                org.mockito.ArgumentMatchers.any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        postService.getAllPosts("alice@example.com", " travel ", PostSort.TITLE_ASC, 0, 10);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(postRepository).findAllByAuthor_EmailAndTitleContainingIgnoreCase(
+                org.mockito.ArgumentMatchers.eq("alice@example.com"),
+                org.mockito.ArgumentMatchers.eq("travel"),
+                pageable.capture());
+        assertEquals(
+                Sort.Direction.ASC,
+                pageable.getValue().getSort().getOrderFor("title").getDirection());
     }
 
     @Test

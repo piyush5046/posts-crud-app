@@ -4,7 +4,8 @@ import com.example.posts.user.User;
 import com.example.posts.user.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,8 +22,19 @@ public class PostService {
         this.userRepository = userRepository;
     }
 
-    public Page<Post> getAllPosts(String authorEmail, Pageable pageable) {
-        return postRepository.findAllByAuthor_EmailOrderByIdAsc(authorEmail, pageable);
+    public Page<Post> getAllPosts(
+            String authorEmail, String search, PostSort sort, int page, int size) {
+        Sort ordering = switch (sort) {
+            case NEWEST -> Sort.by(Sort.Direction.DESC, "id");
+            case TITLE_ASC -> Sort.by(Sort.Direction.ASC, "title")
+                    .and(Sort.by(Sort.Direction.ASC, "id"));
+        };
+        PageRequest pageable = PageRequest.of(page, size, ordering);
+        if (search == null || search.isBlank()) {
+            return postRepository.findAllByAuthor_Email(authorEmail, pageable);
+        }
+        return postRepository.findAllByAuthor_EmailAndTitleContainingIgnoreCase(
+                authorEmail, search.trim(), pageable);
     }
 
     public Post getPostById(Long id, String authorEmail) {
