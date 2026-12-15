@@ -1,10 +1,10 @@
 package com.example.posts.post;
 
-import java.util.List;
-
 import com.example.posts.user.User;
 import com.example.posts.user.UserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,8 +21,8 @@ public class PostService {
         this.userRepository = userRepository;
     }
 
-    public List<Post> getAllPosts(String authorEmail) {
-        return postRepository.findAllByAuthor_EmailOrderByIdAsc(authorEmail);
+    public Page<Post> getAllPosts(String authorEmail, Pageable pageable) {
+        return postRepository.findAllByAuthor_EmailOrderByIdAsc(authorEmail, pageable);
     }
 
     public Post getPostById(Long id, String authorEmail) {

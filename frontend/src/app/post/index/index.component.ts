@@ -14,12 +14,26 @@ export class IndexComponent implements OnInit{
   posts = signal<Post[]>([]);
   isLoading = signal(true);
   errorMessage = signal('');
+  currentPage = signal(0);
+  totalPages = signal(0);
+  totalElements = signal(0);
+  readonly pageSize = 10;
+
   constructor(public postService: PostService){}
 
   ngOnInit(): void {
-    this.postService.getAll().subscribe({
-      next: (posts: Post[]) => {
-        this.posts.set(posts);
+    this.loadPosts();
+  }
+
+  loadPosts(page = this.currentPage()): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.postService.getAll(page, this.pageSize).subscribe({
+      next: response => {
+        this.posts.set(response.content);
+        this.currentPage.set(response.number);
+        this.totalPages.set(response.totalPages);
+        this.totalElements.set(response.totalElements);
         this.isLoading.set(false);
       },
       error: (error: unknown) => {
@@ -29,11 +43,22 @@ export class IndexComponent implements OnInit{
     });
   }
 
-  deletePost(id:number){
+  goToPage(page: number): void {
+    if (page < 0 || page >= this.totalPages() || page === this.currentPage()) {
+      return;
+    }
+    this.loadPosts(page);
+  }
+
+  deletePost(id: number): void {
     this.errorMessage.set('');
     this.postService.delete(id).subscribe({
       next: () => {
-        this.posts.update(posts => posts.filter(post => post.id !== id));
+        const pageAfterDelete =
+          this.posts().length === 1 && this.currentPage() > 0
+            ? this.currentPage() - 1
+            : this.currentPage();
+        this.loadPosts(pageAfterDelete);
       },
       error: (error: unknown) => {
         this.errorMessage.set(String(error));

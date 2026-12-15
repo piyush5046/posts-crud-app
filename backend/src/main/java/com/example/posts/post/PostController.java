@@ -1,14 +1,18 @@
 package com.example.posts.post;
 
-import java.util.List;
-
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/posts")
+@Validated
 public class PostController {
 
     private final PostService postService;
@@ -18,10 +22,21 @@ public class PostController {
     }
 
     @GetMapping
-    public List<PostResponse> getAllPosts(Authentication authentication) {
-        return postService.getAllPosts(authentication.getName()).stream()
-                .map(PostResponse::from)
-                .toList();
+    public PostPageResponse getAllPosts(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
+            Authentication authentication) {
+        Page<PostResponse> posts = postService
+                .getAllPosts(authentication.getName(), PageRequest.of(page, size))
+                .map(PostResponse::from);
+        return new PostPageResponse(
+                posts.getContent(),
+                posts.getNumber(),
+                posts.getSize(),
+                posts.getTotalElements(),
+                posts.getTotalPages(),
+                posts.isFirst(),
+                posts.isLast());
     }
 
     @GetMapping("/{id}")

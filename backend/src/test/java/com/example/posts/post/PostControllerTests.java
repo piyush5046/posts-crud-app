@@ -15,6 +15,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -35,13 +37,36 @@ class PostControllerTests {
 
     @Test
     void getAllPostsReturnsSuccess() throws Exception {
-        when(postService.getAllPosts("alice@example.com"))
-                .thenReturn(List.of(new Post("Title", "Body")));
+        when(postService.getAllPosts("alice@example.com", PageRequest.of(0, 10)))
+                .thenReturn(new PageImpl<>(
+                        List.of(new Post("Title", "Body")),
+                        PageRequest.of(0, 10),
+                        1));
 
         mockMvc.perform(get("/api/posts").principal(alice()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Title"))
-                .andExpect(jsonPath("$[0].body").value("Body"));
+                .andExpect(jsonPath("$.content[0].title").value("Title"))
+                .andExpect(jsonPath("$.content[0].body").value("Body"))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void getAllPostsUsesRequestedPageAndSize() throws Exception {
+        when(postService.getAllPosts("alice@example.com", PageRequest.of(2, 5)))
+                .thenReturn(new PageImpl<>(
+                        List.of(new Post("Title", "Body")),
+                        PageRequest.of(2, 5),
+                        11));
+
+        mockMvc.perform(get("/api/posts?page=2&size=5").principal(alice()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(2))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.totalElements").value(11))
+                .andExpect(jsonPath("$.totalPages").value(3));
     }
 
     @Test

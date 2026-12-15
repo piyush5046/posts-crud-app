@@ -1,7 +1,17 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, Service } from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { catchError, Observable, throwError } from 'rxjs';
 import { Post } from './post';
+
+export interface PostPage {
+    content: Post[];
+    number: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+    first: boolean;
+    last: boolean;
+}
 
 @Injectable({providedIn:'root'})
 export class PostService {
@@ -10,8 +20,12 @@ export class PostService {
 
     constructor(private httpClient:HttpClient){}
 
-    getAll():Observable<any>{
-        return this.httpClient.get(this.apiURL+'/posts').pipe(catchError(this.errorHandler));
+    getAll(page: number, size: number): Observable<PostPage> {
+        const params = new HttpParams()
+            .set('page', page)
+            .set('size', size);
+        return this.httpClient.get<PostPage>(this.apiURL + '/posts', { params })
+            .pipe(catchError(this.errorHandler));
     }
 
     create(post:Post):Observable<any>{
