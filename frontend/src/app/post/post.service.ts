@@ -13,6 +13,8 @@ export interface PostPage {
     last: boolean;
 }
 
+export type PostSort = 'NEWEST' | 'TITLE_ASC';
+
 @Injectable({providedIn:'root'})
 export class PostService {
     private apiURL = 'http://localhost:8080/api';
@@ -20,10 +22,12 @@ export class PostService {
 
     constructor(private httpClient:HttpClient){}
 
-    getAll(page: number, size: number): Observable<PostPage> {
+    getAll(page: number, size: number, search: string, sort: PostSort): Observable<PostPage> {
         const params = new HttpParams()
             .set('page', page)
-            .set('size', size);
+            .set('size', size)
+            .set('search', search)
+            .set('sort', sort);
         return this.httpClient.get<PostPage>(this.apiURL + '/posts', { params })
             .pipe(catchError(this.errorHandler));
     }

@@ -2,6 +2,48 @@
 <div class="container">
     <h1>Angular CRUD Example</h1>
     <a routerLink="/post/create/" class="btn btn-success">Create New Posts</a>
+    <div class="row g-3 align-items-end my-3">
+        <form class="col-12 col-lg-8" (ngSubmit)="submitSearch()">
+            <label for="post-search" class="form-label">Search titles</label>
+            <div class="input-group">
+                <input
+                    id="post-search"
+                    name="search"
+                    type="search"
+                    class="form-control"
+                    placeholder="Search your posts"
+                    [ngModel]="searchInput()"
+                    (ngModelChange)="searchInput.set($event)"
+                >
+                <button class="btn btn-primary" type="submit" [disabled]="isLoading()">
+                    Search
+                </button>
+                <button
+                    *ngIf="searchInput() || searchTerm()"
+                    class="btn btn-outline-secondary"
+                    type="button"
+                    [disabled]="isLoading()"
+                    (click)="clearSearch()"
+                >
+                    Clear
+                </button>
+            </div>
+        </form>
+        <div class="col-12 col-lg-4">
+            <label for="post-sort" class="form-label">Sort by</label>
+            <select
+                id="post-sort"
+                name="sortOrder"
+                class="form-select"
+                [ngModel]="sortOrder()"
+                (ngModelChange)="changeSort($event)"
+                [disabled]="isLoading()"
+            >
+                <option value="NEWEST">Newest first</option>
+                <option value="TITLE_ASC">Title A–Z</option>
+            </select>
+        </div>
+    </div>
     <p *ngIf="isLoading()" role="status">Loading posts...</p>
     <div *ngIf="errorMessage()" class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
     <table class="table table-striped">
@@ -18,7 +60,9 @@
                 </td>
             </tr>
             <tr *ngIf="!isLoading() && !errorMessage() && posts().length === 0">
-                <td colspan="4">No posts found.</td>
+                <td colspan="4">
+                    {{ searchTerm() ? 'No posts match your search.' : 'No posts found.' }}
+                </td>
             </tr>
         </tbody>
     </table>

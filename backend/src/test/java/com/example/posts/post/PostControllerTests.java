@@ -16,7 +16,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -37,10 +36,11 @@ class PostControllerTests {
 
     @Test
     void getAllPostsReturnsSuccess() throws Exception {
-        when(postService.getAllPosts("alice@example.com", PageRequest.of(0, 10)))
+        when(postService.getAllPosts(
+                "alice@example.com", "", PostSort.NEWEST, 0, 10))
                 .thenReturn(new PageImpl<>(
                         List.of(new Post("Title", "Body")),
-                        PageRequest.of(0, 10),
+                        org.springframework.data.domain.PageRequest.of(0, 10),
                         1));
 
         mockMvc.perform(get("/api/posts").principal(alice()))
@@ -54,14 +54,16 @@ class PostControllerTests {
     }
 
     @Test
-    void getAllPostsUsesRequestedPageAndSize() throws Exception {
-        when(postService.getAllPosts("alice@example.com", PageRequest.of(2, 5)))
+    void getAllPostsUsesRequestedFiltersAndPage() throws Exception {
+        when(postService.getAllPosts(
+                "alice@example.com", "hello", PostSort.TITLE_ASC, 2, 5))
                 .thenReturn(new PageImpl<>(
                         List.of(new Post("Title", "Body")),
-                        PageRequest.of(2, 5),
+                        org.springframework.data.domain.PageRequest.of(2, 5),
                         11));
 
-        mockMvc.perform(get("/api/posts?page=2&size=5").principal(alice()))
+        mockMvc.perform(get("/api/posts?page=2&size=5&search=hello&sort=TITLE_ASC")
+                        .principal(alice()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value(2))
                 .andExpect(jsonPath("$.size").value(5))

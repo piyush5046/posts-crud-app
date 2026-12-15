@@ -3,8 +3,8 @@ package com.example.posts.post;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
@@ -25,9 +25,11 @@ public class PostController {
     public PostPageResponse getAllPosts(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "") @Size(max = 255) String search,
+            @RequestParam(defaultValue = "NEWEST") PostSort sort,
             Authentication authentication) {
         Page<PostResponse> posts = postService
-                .getAllPosts(authentication.getName(), PageRequest.of(page, size))
+                .getAllPosts(authentication.getName(), search, sort, page, size)
                 .map(PostResponse::from);
         return new PostPageResponse(
                 posts.getContent(),

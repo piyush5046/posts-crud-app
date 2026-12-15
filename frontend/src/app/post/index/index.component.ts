@@ -1,11 +1,12 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { Post } from '../post';
-import { PostService } from '../post.service';
+import { PostService, PostSort } from '../post.service';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 
 @Component({
-  imports: [CommonModule,RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   selector: 'app-index',
   styleUrl: './index.component.css',
   templateUrl: './index.component.html',
@@ -17,6 +18,9 @@ export class IndexComponent implements OnInit{
   currentPage = signal(0);
   totalPages = signal(0);
   totalElements = signal(0);
+  searchInput = signal('');
+  searchTerm = signal('');
+  sortOrder = signal<PostSort>('NEWEST');
   readonly pageSize = 10;
 
   constructor(public postService: PostService){}
@@ -28,7 +32,12 @@ export class IndexComponent implements OnInit{
   loadPosts(page = this.currentPage()): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
-    this.postService.getAll(page, this.pageSize).subscribe({
+    this.postService.getAll(
+      page,
+      this.pageSize,
+      this.searchTerm(),
+      this.sortOrder(),
+    ).subscribe({
       next: response => {
         this.posts.set(response.content);
         this.currentPage.set(response.number);
@@ -48,6 +57,24 @@ export class IndexComponent implements OnInit{
       return;
     }
     this.loadPosts(page);
+  }
+
+  submitSearch(): void {
+    this.searchTerm.set(this.searchInput().trim());
+    this.loadPosts(0);
+  }
+
+  clearSearch(): void {
+    this.searchInput.set('');
+    this.submitSearch();
+  }
+
+  changeSort(sort: string): void {
+    if (sort !== 'NEWEST' && sort !== 'TITLE_ASC') {
+      return;
+    }
+    this.sortOrder.set(sort);
+    this.loadPosts(0);
   }
 
   deletePost(id: number): void {
