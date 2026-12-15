@@ -1,10 +1,45 @@
-<nav *ngIf="authService.currentUser() as user" class="navbar navbar-light bg-light px-3">
-  <a class="navbar-brand" routerLink="/post/index">Posts</a>
-  <div class="d-flex align-items-center gap-3">
-    <span>{{ user.email }}</span>
-    <button class="btn btn-outline-secondary" type="button" (click)="logout()" [disabled]="isLoggingOut()">
-      {{ isLoggingOut() ? 'Logging out...' : 'Log out' }}
+<nav class="navbar bg-body-tertiary border-bottom px-3">
+  <a
+    class="navbar-brand"
+    [routerLink]="authService.currentUser() ? '/post/index' : '/login'"
+  >
+    <img class="brand-logo" src="/posts-logo.svg" alt="Posts">
+  </a>
+  <div class="d-flex align-items-center gap-3 ms-auto">
+    <button
+      class="btn btn-outline-secondary theme-toggle"
+      type="button"
+      [attr.aria-label]="isDarkMode() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.title]="isDarkMode() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.aria-pressed]="isDarkMode()"
+      (click)="toggleDarkMode()"
+    >
+      <svg
+        *ngIf="isDarkMode(); else moonIcon"
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 24 24"
+      >
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+      </svg>
+      <ng-template #moonIcon>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.803.397Z"></path>
+        </svg>
+      </ng-template>
     </button>
+    <ng-container *ngIf="authService.currentUser() as user">
+      <span>{{ user.email }}</span>
+      <button
+        class="btn btn-outline-secondary"
+        type="button"
+        (click)="logout()"
+        [disabled]="isLoggingOut()"
+      >
+        {{ isLoggingOut() ? 'Logging out...' : 'Log out' }}
+      </button>
+    </ng-container>
   </div>
 </nav>
 <div *ngIf="logoutError()" class="alert alert-danger m-3" role="alert">

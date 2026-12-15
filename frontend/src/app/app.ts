@@ -1,7 +1,6 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Inject, signal } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { signal } from '@angular/core';
 import { AuthService } from './auth/auth.service';
 
 @Component({
@@ -11,13 +10,37 @@ import { AuthService } from './auth/auth.service';
   templateUrl: './app.html',
 })
 export class App {
+  private readonly themeStorageKey = 'posts-crud-app-theme';
+  readonly isDarkMode = signal(false);
   readonly isLoggingOut = signal(false);
   readonly logoutError = signal('');
 
   constructor(
     readonly authService: AuthService,
     private readonly router: Router,
-  ) {}
+    @Inject(DOCUMENT) private readonly document: Document,
+  ) {
+    const savedTheme =
+      this.document.defaultView?.localStorage.getItem(this.themeStorageKey);
+    this.setDarkMode(savedTheme === 'dark');
+  }
+
+  toggleDarkMode(): void {
+    const isDarkMode = !this.isDarkMode();
+    this.setDarkMode(isDarkMode);
+    this.document.defaultView?.localStorage.setItem(
+      this.themeStorageKey,
+      isDarkMode ? 'dark' : 'light',
+    );
+  }
+
+  private setDarkMode(isDarkMode: boolean): void {
+    this.isDarkMode.set(isDarkMode);
+    this.document.documentElement.setAttribute(
+      'data-bs-theme',
+      isDarkMode ? 'dark' : 'light',
+    );
+  }
 
   logout(): void {
     if (this.isLoggingOut()) {
