@@ -9,6 +9,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -22,7 +28,7 @@ public class PostService {
         this.userRepository = userRepository;
     }
 
-    public Page<Post> getAllPosts(
+    public Page<PostResponse> getAllPosts(
             String authorEmail, String search, PostSort sort, int page, int size) {
         Sort ordering = switch (sort) {
             case NEWEST -> Sort.by(Sort.Direction.DESC, "id");
@@ -30,38 +36,57 @@ public class PostService {
                     .and(Sort.by(Sort.Direction.ASC, "id"));
         };
         PageRequest pageable = PageRequest.of(page, size, ordering);
-        if (search == null || search.isBlank()) {
-            return postRepository.findAllByAuthor_Email(authorEmail, pageable);
-        }
-        return postRepository.findAllByAuthor_EmailAndTitleContainingIgnoreCase(
-                authorEmail, search.trim(), pageable);
+        Page<Post> posts = search == null || search.isBlank()
+                ? postRepository.findAllByAuthor_Email(authorEmail, pageable)
+                : postRepository.findAllByAuthor_EmailAndTitleContainingIgnoreCase(
+                        authorEmail, search.trim(), pageable);
+        return posts.map(PostResponse::from);
     }
 
-    public Post getPostById(Long id, String authorEmail) {
+    public PostResponse getPostById(Long id, String authorEmail) {
+        return PostResponse.from(getPostEntityById(id, authorEmail));
+    }
+
+    private Post getPostEntityById(Long id, String authorEmail) {
         return postRepository.findByIdAndAuthor_Email(id, authorEmail)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
     }
 
     @Transactional
-    public Post createPost(String title, String body, String authorEmail) {
+    public PostResponse createPost(String title, String body, List<String> tags, String authorEmail) {
         User author = userRepository.findByEmail(authorEmail)
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
-        return postRepository.save(new Post(title, body, author));
+        Post post = new Post(title, body, author);
+        post.setTags(normalizeTags(tags));
+        return PostResponse.from(postRepository.save(post));
     }
 
     @Transactional
-    public Post updatePost(Long id, String title, String body, String authorEmail) {
-        Post post = getPostById(id, authorEmail);
+    public PostResponse updatePost(
+            Long id, String title, String body, List<String> tags, String authorEmail) {
+        Post post = getPostEntityById(id, authorEmail);
         post.setTitle(title);
         post.setBody(body);
-        return postRepository.save(post);
+        post.setTags(normalizeTags(tags));
+        return PostResponse.from(postRepository.save(post));
     }
 
     @Transactional
     public void deletePost(Long id, String authorEmail) {
-        Post post = getPostById(id, authorEmail);
+        Post post = getPostEntityById(id, authorEmail);
         postRepository.delete(post);
+    }
+
+    private Set<String> normalizeTags(List<String> tags) {
+        Map<String, String> uniqueTags = new LinkedHashMap<>();
+        if (tags != null) {
+            tags.stream()
+                    .map(String::trim)
+                    .filter(tag -> !tag.isEmpty())
+                    .forEach(tag -> uniqueTags.putIfAbsent(tag.toLowerCase(Locale.ROOT), tag));
+        }
+        return new LinkedHashSet<>(uniqueTags.values());
     }
 }

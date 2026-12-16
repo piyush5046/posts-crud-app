@@ -17,7 +17,13 @@
             <textarea formControlName="body" id="body" class="form-control"></textarea>
             <div *ngIf="f['body'].touched && f['body'].invalid" class="alert alert-danger">Body is required.</div>
         </div>
-        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || isSaving()">
+        <div class="form-group">
+            <label for="tags">Tags</label>
+            <input formControlName="tags" id="tags" type="text" class="form-control" placeholder="work, ideas, travel" [attr.aria-invalid]="!!tagsError">
+            <div class="form-text">Separate tags with commas. Up to 10 tags, 30 characters each.</div>
+            <div *ngIf="tagsError" class="alert alert-danger" role="alert">{{ tagsError }}</div>
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || !!tagsError || isSaving()">
             {{ isSaving() ? 'Updating...' : 'Update' }}
         </button>
     </form>

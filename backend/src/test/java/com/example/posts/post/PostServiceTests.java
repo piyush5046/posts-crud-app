@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,17 +79,20 @@ class PostServiceTests {
     void createPostSavesAndReturnsPost() {
         User author = new User("alice@example.com", "hash");
         Post saved = new Post("Title", "Body", author);
+        saved.setTags(Set.of("work"));
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(author));
         when(postRepository.save(org.mockito.ArgumentMatchers.any(Post.class))).thenReturn(saved);
 
-        Post result = postService.createPost("Title", "Body", "alice@example.com");
+        PostResponse result =
+                postService.createPost("Title", "Body", List.of("work"), "alice@example.com");
 
         ArgumentCaptor<Post> captor = ArgumentCaptor.forClass(Post.class);
         verify(postRepository).save(captor.capture());
         assertEquals("Title", captor.getValue().getTitle());
         assertEquals("Body", captor.getValue().getBody());
         assertEquals(author, captor.getValue().getAuthor());
-        assertEquals(saved, result);
+        assertEquals(Set.of("work"), captor.getValue().getTags());
+        assertEquals(List.of("work"), result.tags());
     }
 
     @Test
@@ -98,10 +102,13 @@ class PostServiceTests {
                 .thenReturn(Optional.of(post));
         when(postRepository.save(post)).thenReturn(post);
 
-        Post result = postService.updatePost(1L, "New title", "New body", "alice@example.com");
+        PostResponse result = postService.updatePost(
+                1L, "New title", "New body", List.of("travel", " Travel "), "alice@example.com");
 
-        assertEquals("New title", result.getTitle());
-        assertEquals("New body", result.getBody());
+        assertEquals("New title", result.title());
+        assertEquals("New body", result.body());
+        assertEquals(List.of("travel"), result.tags());
+        assertEquals(Set.of("travel"), post.getTags());
         verify(postRepository).save(post);
     }
 
@@ -135,7 +142,8 @@ class PostServiceTests {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> postService.updatePost(99L, "Title", "Body", "alice@example.com"));
+                () -> postService.updatePost(
+                        99L, "Title", "Body", List.of(), "alice@example.com"));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
     }
