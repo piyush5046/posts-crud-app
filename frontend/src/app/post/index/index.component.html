@@ -52,7 +52,10 @@
             <tr *ngFor="let post of posts()">
                 <td>{{post.id}}</td>
                 <td>{{post.title}}</td>
-                <td>{{post.body}}</td>
+                <td>
+                    <p class="mb-2">{{post.body}}</p>
+                    <span *ngFor="let tag of post.tags" class="badge text-bg-secondary me-1">{{tag}}</span>
+                </td>
                 <td>
                     <a [routerLink]="['/post/',post.id,'view']" class="btn btn-info">View</a>
                     <a [routerLink]="['/post/',post.id,'edit']" class="btn btn-primary">Edit</a>

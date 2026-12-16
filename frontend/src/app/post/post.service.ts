@@ -32,16 +32,17 @@ export class PostService {
             .pipe(catchError(this.errorHandler));
     }
 
-    create(post:Post):Observable<any>{
-        return this.httpClient.post(this.apiURL+'/posts',JSON.stringify(post), this.httpOptions).pipe(catchError(this.errorHandler))
+    create(post: Omit<Post, 'id'>): Observable<Post> {
+        return this.httpClient.post<Post>(this.apiURL + '/posts', post, this.httpOptions)
+            .pipe(catchError(this.errorHandler));
     }
 
-    find(id: number): Observable<any> {
-    return this.httpClient.get(this.apiURL + '/posts/' + id).pipe(catchError(this.errorHandler));
+    find(id: number): Observable<Post> {
+    return this.httpClient.get<Post>(this.apiURL + '/posts/' + id).pipe(catchError(this.errorHandler));
     }
 
-    update(id: number, post: Post): Observable<any> {
-    return this.httpClient.put(this.apiURL + '/posts/' + id, JSON.stringify(post), this.httpOptions)
+    update(id: number, post: Post): Observable<Post> {
+    return this.httpClient.put<Post>(this.apiURL + '/posts/' + id, post, this.httpOptions)
       .pipe(catchError(this.errorHandler));
     }
 

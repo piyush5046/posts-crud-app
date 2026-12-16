@@ -22,7 +22,7 @@ describe('IndexComponent', () => {
     httpTestingController
       .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
       .flush({
-        content: [{ id: 1, title: 'Test title', body: 'Test body' }],
+        content: [{ id: 1, title: 'Test title', body: 'Test body', tags: [] }],
         number: 0,
         size: 10,
         totalElements: 11,
@@ -60,7 +60,7 @@ describe('IndexComponent', () => {
         request.params.get('sort') === 'NEWEST',
       )
       .flush({
-        content: [{ id: 3, title: 'Travel notes', body: 'A trip' }],
+        content: [{ id: 3, title: 'Travel notes', body: 'A trip', tags: ['travel'] }],
         number: 0,
         size: 10,
         totalElements: 1,
@@ -73,6 +73,7 @@ describe('IndexComponent', () => {
     expect(component.searchTerm()).toBe('travel');
     expect(component.totalElements()).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('Travel notes');
+    expect(fixture.nativeElement.textContent).toContain('travel');
   });
 
   it('requests title A-Z sorting from the API', () => {
@@ -86,7 +87,7 @@ describe('IndexComponent', () => {
         request.params.get('sort') === 'TITLE_ASC',
       )
       .flush({
-        content: [{ id: 1, title: 'Alphabetical title', body: 'Body' }],
+        content: [{ id: 1, title: 'Alphabetical title', body: 'Body', tags: [] }],
         number: 0,
         size: 10,
         totalElements: 1,
@@ -111,7 +112,7 @@ describe('IndexComponent', () => {
     httpTestingController
       .expectOne('http://localhost:8080/api/posts?page=1&size=10&search=&sort=NEWEST')
       .flush({
-        content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
+        content: [{ id: 11, title: 'Page two title', body: 'Page two body', tags: [] }],
         number: 1,
         size: 10,
         totalElements: 11,
@@ -134,7 +135,7 @@ describe('IndexComponent', () => {
     httpTestingController
       .expectOne('http://localhost:8080/api/posts?page=1&size=10&search=&sort=NEWEST')
       .flush({
-        content: [{ id: 11, title: 'Page two title', body: 'Page two body' }],
+        content: [{ id: 11, title: 'Page two title', body: 'Page two body', tags: [] }],
         number: 1,
         size: 10,
         totalElements: 11,
@@ -152,7 +153,7 @@ describe('IndexComponent', () => {
     httpTestingController
       .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
       .flush({
-        content: [{ id: 1, title: 'Test title', body: 'Test body' }],
+        content: [{ id: 1, title: 'Test title', body: 'Test body', tags: [] }],
         number: 0,
         size: 10,
         totalElements: 11,

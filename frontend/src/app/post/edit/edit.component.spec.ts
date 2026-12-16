@@ -15,7 +15,12 @@ describe('EditComponent', () => {
   let harness: RouterTestingHarness;
   let httpTestingController: HttpTestingController;
   let router: Router;
-  const post = { id: 7, title: 'Original title', body: 'Original body' };
+  const post = {
+    id: 7,
+    title: 'Original title',
+    body: 'Original body',
+    tags: ['existing'],
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -51,20 +56,30 @@ describe('EditComponent', () => {
     expect(component.form.getRawValue()).toEqual({
       title: 'Original title',
       body: 'Original body',
+      tags: 'existing',
     });
   });
 
   it('updates the post and returns to the post list', async () => {
-    component.form.setValue({ title: 'Updated title', body: 'Updated body' });
+    component.form.setValue({
+      title: 'Updated title',
+      body: 'Updated body',
+      tags: 'work, travel',
+    });
 
     component.submit();
 
     const request = httpTestingController.expectOne('http://localhost:8080/api/posts/7');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toBe(
-      JSON.stringify({ id: 7, title: 'Updated title', body: 'Updated body' }),
+    expect(request.request.body).toEqual(
+      { id: 7, title: 'Updated title', body: 'Updated body', tags: ['work', 'travel'] },
     );
-    request.flush({ id: 7, title: 'Updated title', body: 'Updated body' });
+    request.flush({
+      id: 7,
+      title: 'Updated title',
+      body: 'Updated body',
+      tags: ['work', 'travel'],
+    });
     await harness.fixture.whenStable();
 
     expect(router.url).toBe('/post/index');
@@ -75,6 +90,15 @@ describe('EditComponent', () => {
 
     component.submit();
 
+    httpTestingController.expectNone('http://localhost:8080/api/posts/7');
+  });
+
+  it('does not send an update when tag input exceeds limits', () => {
+    component.form.controls.tags.setValue('x'.repeat(31));
+
+    component.submit();
+
+    expect(component.tagsError).toBe('Each tag must be 30 characters or fewer.');
     httpTestingController.expectNone('http://localhost:8080/api/posts/7');
   });
 });

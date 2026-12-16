@@ -28,9 +28,8 @@ public class PostController {
             @RequestParam(defaultValue = "") @Size(max = 255) String search,
             @RequestParam(defaultValue = "NEWEST") PostSort sort,
             Authentication authentication) {
-        Page<PostResponse> posts = postService
-                .getAllPosts(authentication.getName(), search, sort, page, size)
-                .map(PostResponse::from);
+        Page<PostResponse> posts =
+                postService.getAllPosts(authentication.getName(), search, sort, page, size);
         return new PostPageResponse(
                 posts.getContent(),
                 posts.getNumber(),
@@ -43,7 +42,7 @@ public class PostController {
 
     @GetMapping("/{id}")
     public PostResponse getPostById(@PathVariable Long id, Authentication authentication) {
-        return PostResponse.from(postService.getPostById(id, authentication.getName()));
+        return postService.getPostById(id, authentication.getName());
     }
 
     @PostMapping
@@ -51,8 +50,8 @@ public class PostController {
     public PostResponse createPost(
             @Valid @RequestBody PostRequest request,
             Authentication authentication) {
-        return PostResponse.from(
-                postService.createPost(request.title(), request.body(), authentication.getName()));
+        return postService.createPost(
+                request.title(), request.body(), request.tags(), authentication.getName());
     }
 
     @PutMapping("/{id}")
@@ -60,8 +59,8 @@ public class PostController {
             @PathVariable Long id,
             @Valid @RequestBody PostRequest request,
             Authentication authentication) {
-        return PostResponse.from(
-                postService.updatePost(id, request.title(), request.body(), authentication.getName()));
+        return postService.updatePost(
+                id, request.title(), request.body(), request.tags(), authentication.getName());
     }
 
     @DeleteMapping("/{id}")

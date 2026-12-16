@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Post } from '../post';
+import { parsePostTags, Post, postTagsError } from '../post';
 import { PostService } from '../post.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,6 +20,7 @@ export class EditComponent implements OnInit {
   form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    tags: new FormControl('', { nonNullable: true }),
   });
 
   constructor(public postService: PostService, private route: ActivatedRoute, private router: Router) {}
@@ -35,7 +36,11 @@ export class EditComponent implements OnInit {
     this.postService.find(this.id).subscribe({
       next: (post: Post) => {
         this.post.set(post);
-        this.form.patchValue({ title: post.title, body: post.body });
+        this.form.patchValue({
+          title: post.title,
+          body: post.body,
+          tags: post.tags.join(', '),
+        });
         this.isLoading.set(false);
       },
       error: (error: unknown) => {
@@ -49,15 +54,24 @@ export class EditComponent implements OnInit {
     return this.form.controls;
   }
 
+  get tagsError(): string {
+    return postTagsError(this.form.controls.tags.value);
+  }
+
   submit(): void {
-    if (!this.post() || this.form.invalid || this.isSaving()) {
+    if (!this.post() || this.form.invalid || this.tagsError || this.isSaving()) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.isSaving.set(true);
     this.errorMessage.set('');
-    const updatedPost: Post = { id: this.id, ...this.form.getRawValue() };
+    const { tags, ...post } = this.form.getRawValue();
+    const updatedPost: Post = {
+      id: this.id,
+      ...post,
+      tags: parsePostTags(tags),
+    };
 
     this.postService.update(this.id, updatedPost).subscribe({
       next: () => {
