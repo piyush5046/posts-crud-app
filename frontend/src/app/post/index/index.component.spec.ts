@@ -167,6 +167,44 @@ describe('IndexComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Test title');
   });
 
+  it('does not delete a post when the confirmation is cancelled', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    component.deletePost(1);
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'Are you sure you want to delete this post? This action cannot be undone.',
+    );
+    httpTestingController.expectNone(request => request.method === 'DELETE');
+    expect(component.posts()).toHaveLength(1);
+  });
+
+  it('deletes a post after confirmation and reloads the list', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    component.deletePost(1);
+
+    httpTestingController
+      .expectOne(request =>
+        request.method === 'DELETE' &&
+        request.url === 'http://localhost:8080/api/posts/1',
+      )
+      .flush(null);
+    httpTestingController
+      .expectOne('http://localhost:8080/api/posts?page=0&size=10&search=&sort=NEWEST')
+      .flush({
+        content: [],
+        number: 0,
+        size: 10,
+        totalElements: 0,
+        totalPages: 0,
+        first: true,
+        last: true,
+      });
+
+    expect(component.posts()).toHaveLength(0);
+  });
+
   it('shows the empty state without pagination when there are no posts', () => {
     component.loadPosts(0);
     fixture.detectChanges();

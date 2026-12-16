@@ -78,6 +78,10 @@ export class IndexComponent implements OnInit{
   }
 
   deletePost(id: number): void {
+    if (!window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
+      return;
+    }
+
     this.errorMessage.set('');
     this.postService.delete(id).subscribe({
       next: () => {
